@@ -77,16 +77,20 @@ body{
   padding:12px;overflow-x:auto;margin:.9em 0;
 }
 .md pre code{background:none;border:0;padding:0;font-size:13px;line-height:1.6}
-.md table{
-  border-collapse:collapse; margin:1em 0; font-size:14px;
-  display:block; width:max-content; min-width:100%; max-width:100%;
-  overflow-x:auto; -webkit-overflow-scrolling:touch;
-  border-radius:10px;
-}
-.md th,.md td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+/* ★2026-12-05 手机表格排版修复：
+   旧版 display:block;width:max-content;max-width:100% + 首列 white-space:nowrap
+   在窄屏上会把首列撑到 200px+、其余列压成 ~35px，文字竖排成单字、完全不可读
+   （实证：营销目标客户清单 V8 四列表、群融资日报七列表均如此）。
+   正解：表格本体按列数给「每列 ≥100px」的自然宽度，外层套 .tbl-wrap 横向滚动；
+   所有单元格 white-space:normal + anywhere 折行，保证任意列都横排可读、页面不溢出。 */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:1em 0;
+  border:1px solid var(--line);border-radius:10px}
+.md table{border-collapse:collapse;margin:0;font-size:13px;
+  display:table;width:auto;min-width:100%;max-width:none;table-layout:auto}
+.md th,.md td{min-width:100px;border:1px solid var(--line);padding:7px 9px;
+  text-align:left;vertical-align:top;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
 .md th{background:var(--bg);font-weight:600}
-.md td{word-break:normal;overflow-wrap:anywhere}
-.md td:first-child,.md th:first-child{white-space:nowrap}
+.md td:first-child,.md th:first-child{white-space:normal}
 .md img{max-width:100%;height:auto;border-radius:8px;margin:.5em 0}
 .md .todo{list-style:none;margin-left:-1.2em}
 .md .todo input{margin-right:6px}
@@ -214,11 +218,11 @@ body{
           if(r.length && !r[r.length-1].trim()) r.pop();
           body.push(r); i++;
         }
-        var h = '<table><thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>';}).join('')+'</tr></thead><tbody>';
+        var h = '<div class="tbl-wrap"><table><thead><tr>'+head.map(function(c){return '<th>'+inline(c)+'</th>';}).join('')+'</tr></thead><tbody>';
         body.forEach(function(r){
           h += '<tr>'+r.map(function(c){return '<td>'+inline(c)+'</td>';}).join('')+'</tr>';
         });
-        out.push(h+'</tbody></table>');
+        out.push(h+'</tbody></table></div>');
         continue;
       }
 
