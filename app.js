@@ -1559,6 +1559,13 @@
     if(!snapRows.length){
       snapRows = loadRows(LS_SNAP, SEED_SNAP).sort(byDateDesc);
     }
+    /* ★2026-12-12 修：快照异步抵达后重算「近三日」窗口锚点（两端同构）。
+       病灶：init() 运行时快照尚未 fetch 回来 → snapRows 为空 → DATA_TODAY 回落到
+       「真实今天」；此后快照注入却不再重算 → 手机版窗口锚在今天，而非数据最新日。
+       周末/节假日等「当日无新数据」日，手机窗口整体前移而桌面窗口不动 → 两端不同构。
+       实测 2026-12-12：桌面锚 2026-12-10（窗口 12-08~12-10，群-融资日报 2 篇），
+       手机锚 2026-12-12（窗口 12-10~12-12，群-融资日报 0 篇）。此处补算即完全一致。 */
+    DATA_TODAY=computeDataToday();
     renderSnap(); renderSnapBadge(); renderFocus();
     return {ok:true, n:snapRows.length};
   };
