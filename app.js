@@ -658,6 +658,23 @@
   }
   function savePlanManual(){ lsSet(LS_PLAN, JSON.stringify(planRowsManual)); }
 
+  /* ★2026-12-13 陛下口谕：下周（12/14~12/18）拜访计划一次性注入。
+     幂等标记保证：只注入一次，陛下日后删改不会被重建/重开页面复活。 */
+  var SEED_PLAN_NEXT = [{"id":"p_nw_1214_0900","日期":"2026-12-14","时刻":"09:00","机构":"开会","事项":"","备注":"","待定":""},{"id":"p_nw_1215_0900","日期":"2026-12-15","时刻":"09:00","机构":"隐冠","事项":"","备注":"","待定":""},{"id":"p_nw_1215_1400","日期":"2026-12-15","时刻":"14:00","机构":"滨鹏","事项":"","备注":"","待定":""},{"id":"p_nw_1216_0900","日期":"2026-12-16","时刻":"09:00","机构":"砾能","事项":"","备注":"","待定":""},{"id":"p_nw_1216_1400","日期":"2026-12-16","时刻":"14:00","机构":"光大","事项":"","备注":"","待定":""},{"id":"p_nw_1217_0900","日期":"2026-12-17","时刻":"09:00","机构":"光痕","事项":"","备注":"","待定":""},{"id":"p_nw_1218_0900","日期":"2026-12-18","时刻":"09:00","机构":"浦东科技","事项":"","备注":"","待定":""},{"id":"p_nw_1218_1400","日期":"2026-12-18","时刻":"14:00","机构":"壹格","事项":"","备注":"","待定":""}];
+  var PLAN_INJ_KEY = 'wb_mbb_desk_plan_inject_1213';
+  function injectNextPlan(){
+    if(lsGet(PLAN_INJ_KEY)) return 0;
+    var have={}; planRowsManual.forEach(function(p){ if(p&&p.id) have[p.id]=1; });
+    var add=0;
+    SEED_PLAN_NEXT.forEach(function(p){
+      if(have[p.id]) return;
+      planRowsManual.push(JSON.parse(JSON.stringify(p))); have[p.id]=1; add++;
+    });
+    if(add) savePlanManual();
+    lsSet(PLAN_INJ_KEY,'1');
+    return add;
+  }
+
   /* 行程窗口：本周 + 下周 +（有远期行程时）继续往后延伸
      ★第十七次修订（2026-11-07）：原写死「本周+下周」双周，陛下 11-16 的行程落在
        第三周 → 落窗之外，只被计入「更晚 N 项」而看不见（陛下报「添加了16号但工作天没显示」）。
@@ -1314,6 +1331,7 @@
     snapRows=loadRows(LS_SNAP,SEED_SNAP).sort(byDateDesc);
     liveRows=loadRows(LS_LIVE,SEED_LIVE).sort(byLiveDesc);
     planRowsManual=loadPlanManual();   /* ★手动行程（独立于企业登记） */
+    injectNextPlan();                  /* ★2026-12-13 下周拜访计划一次性注入 */
     /* ★滚动锚点迁移（2026-10-26）：存量记录无 anchorWeek，按「最近更新」回推，
        缺失者（无最近更新）以「今天」所在周回推。老数据平滑接入滚动，不丢条目。 */
     var anchorDirty=false;
